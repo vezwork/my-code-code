@@ -1,0 +1,34 @@
+what do I want out of this?
+- replacement for polycope becuase:
+ - polycope rendering is too complex to hack on(?)
+ - want file-based saving so I don't have to backup manually
+  - want sharing-by-default
+  - no data-loss
+ - want to be able to drag assets in(?)
+- want to insert things (non-nested, too complex)
+ - *layout combinated things* 
+ - pixel editor, custom editors, etc.
+- want to make and share an actual editor editor
+ - imo Tom Larkworthy did this well, thats the model I also want
+
+I think for this project I am ignoring layout objects,
+doing layout with render functions instead.
+
+so what kind of things do I do to move this forward?
+- daily experiments like I have been
+- fully sandboxed editor (missing only copy&paste rn)
+ - so that editor and things it makes will be on equal footing
+   (I want to sandbox other things too)
+   (In some ways iframes are nicer than web workers 
+   because they simulate an entire browser env,
+   but web workers wont crash a tab which is nice,
+   and the glue code isn't too bad)
+- full editor with other things in it
+ - those things can become sandboxed editors themselves,
+   but for now, they should just be visual things that
+   can be inserted like an emoji
+
+I should find something I can make that I can share!!!
+- don't focus on things that for which its unclear how they
+  could be fully realized and shared, even if they
+  sound good or cool

@@ -1,3 +1,4 @@
+//initial working editor, upload experiment
 import * as textEditor from "./editor.js"
 import * as up from "./upload.js"
 import { onPointerStuff } from "./onPointerStuff.js"

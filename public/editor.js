@@ -1,3 +1,5 @@
+import { renderText } from "./renderPlainText.js"
+
 // returns: least el by f(el), least f(el), index of least el
 const least = (ar, f) =>
  ar.reduce(
@@ -12,8 +14,13 @@ export function make(
  onsave = () => {},
  on = addEventListener
 ) {
- const d = []
- const redos = []
+ const COLOUR = "purple"
+ let d = []
+ let redos = []
+
+ let s = inits
+ let caret = 0
+ let anchor = 0
 
  const undo = () => {
   const pop = d.pop()
@@ -30,37 +37,8 @@ export function make(
   reduce()
  }
 
- let s = inits
- let caret = 0
- let anchor = 0
- const reduce = () => {
-  s = inits
-  caret = 0
-  anchor = 0
-  d.map(({ f }) => f())
- }
-
- const ins = (s, p, put) =>
-  s.slice(0, s.length - p) + put + s.slice(s.length - p)
- const del = (s, p, n = 1) =>
-  s.slice(0, s.length - p - n) + s.slice(s.length - p)
-
- const actit = f => {
-  const car = caret
-  const anc = anchor
-  d.push({
-   caret,
-   anchor,
-   f: () => {
-    caret = car
-    anchor = anc
-    f()
-   },
-  })
-  reduce()
- }
- const ains = put =>
-  actit(() => {
+ const actions = {
+  ins: put => {
    if (caret !== anchor) {
     s = del(
      s,
@@ -71,9 +49,8 @@ export function make(
    }
    s = ins(s, caret, put)
    anchor = caret
-  })
- const adel = () =>
-  actit(() => {
+  },
+  del: () => {
    if (caret !== anchor) {
     s = del(
      s,
@@ -83,16 +60,33 @@ export function make(
     anchor = caret = Math.min(anchor, caret)
    } else s = del(s, caret)
    anchor = caret
-  })
-
- const lcsinks = () => {
-  let csls = [[csinks[0]]]
-  for (let i = 1; i <= s.length; i++) {
-   if (s[i - 1] === "\n") csls.push([csinks[i]])
-   else csls.at(-1).push(csinks[i])
-  }
-  return csls
+  },
  }
+ const reduce = () => {
+  s = inits
+  caret = 0
+  anchor = 0
+  d.map(({ action, args, caret: c, anchor: a }) => {
+   caret = c
+   anchor = a
+   actions[action](...args)
+  })
+ }
+
+ const ins = (s, p, put) =>
+  s.slice(0, s.length - p) + put + s.slice(s.length - p)
+ const del = (s, p, n = 1) =>
+  s.slice(0, s.length - p - n) + s.slice(s.length - p)
+
+ const actit =
+  action =>
+  (...args) => {
+   d.push({ caret, anchor, action, args })
+   reduce()
+  }
+ const ains = actit("ins")
+ const adel = actit("del")
+
  const caretl = () => {
   let myLine = 0
   for (let i = 0; i < s.length - caret; i++)
@@ -100,12 +94,11 @@ export function make(
   return myLine
  }
  const closestCaretPosInL = i => {
-  const csls = lcsinks()
-  const pli = sum(csls.slice(0, i).map(cs => cs.length))
+  const pli = sum(lcsinks.slice(0, i).map(cs => cs.length))
 
-  if (csls[i]) {
+  if (lcsinks[i]) {
    const mySink = csinks[s.length - caret]
-   const [_, _0, ii] = least(csls[i], cs =>
+   const [_, _0, ii] = least(lcsinks[i], cs =>
     Math.abs(cs[0] - mySink[0])
    )
 
@@ -118,10 +111,10 @@ export function make(
   if (e.key === "x" && e.metaKey) return
   if (e.key === "v" && e.metaKey) return
 
-  if (!(e.metaKey && e.key === "r")) e.preventDefault()
+  if (!(e.metaKey && e.key === "r")) e.preventDefault?.()
+  else return
   if (e.metaKey && e.key === "s") {
    onsave(s)
-
    return
   }
   if (e.metaKey && e.key === "z") {
@@ -197,26 +190,41 @@ export function make(
   anchor = caret
  })
 
- // TODO: copy paste
  const copy = e => {
   const start = Math.min(
    s.length - caret,
    s.length - anchor
   )
   const end = Math.max(s.length - caret, s.length - anchor)
-  e.clipboardData.setData("text/plain", s.slice(start, end))
-  e.preventDefault()
+  const copyStr = s.slice(start, end)
+  if (e.clipboardData) {
+   e.clipboardData.setData("text/plain", copyStr)
+   e.preventDefault()
+  } else {
+   /* in web worker */
+   postMessage({ name: "worker-copy", str: copyStr })
+  }
  }
- document.addEventListener("copy", copy)
- document.addEventListener("cut", copy)
- document.addEventListener("paste", e => {
-  const paste = e.clipboardData.getData("text")
+ on("copy", copy)
+ on("cut", e => {
+  copy(e)
+  adel()
+ })
+ on("paste", e => {
+  const paste =
+   e.clipboardData?.getData("text") ??
+   /* in web worker */ e.text
   ains(paste)
  })
 
+ const w = 10
+ const h = 20
+ // caret sinks in lines (derived)
+ let lcsinks
  let csinks = []
  function draw(ctx, xi = 0, yi = 0) {
-  csinks = renderText(ctx, xi, yi, s)
+  lcsinks = renderText(ctx, xi, yi, w, h, s)
+  csinks = lcsinks.flat()
 
   // render highlight
   let sawC = 0
@@ -235,35 +243,25 @@ export function make(
 
   // render carets
   ctx.save()
-  ctx.fillStyle = "#bae"
+  ctx.fillStyle = COLOUR
   ctx.fillRect(...csinks[s.length - caret], 2, h)
   ctx.fillRect(...csinks[s.length - anchor], 2, h)
   ctx.restore()
  }
- return { draw }
-}
-
-const w = 10
-const h = 20
-function renderText(ctx, xi, yi, s) {
- ctx.font = "20px 'fira code'"
- ctx.textBaseline = "top"
-
- let x = xi
- let y = yi
- const csinks = []
- for (let i = 0; i < s.length; i++) {
-  const c = s[i]
-  csinks.push([x, y])
-  if (c === "\n") {
-   y += h
-   x = xi
-  } else {
-   ctx.fillText(c, x, y)
-   x += w //ctx.measureText(c).width;
-  }
+ const getState = () => ({
+  caret,
+  anchor,
+  inits,
+  d: structuredClone(d),
+  redos: structuredClone(redos),
+ })
+ const setState = s => {
+  inits = s.inits
+  d = s.d
+  redos = s.redos
+  reduce()
+  caret = s.caret
+  anchor = s.anchor
  }
- csinks.push([x, y])
-
- return csinks
+ return { draw, getState, setState, COLOUR }
 }

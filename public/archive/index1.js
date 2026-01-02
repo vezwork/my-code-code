@@ -1,3 +1,5 @@
+//frames
+// needs event handling / focus work
 import * as textEditor from "./editor.js"
 import * as frame from "./frame.js"
 
