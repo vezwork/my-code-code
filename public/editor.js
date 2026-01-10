@@ -202,7 +202,7 @@ export function make(
    e.preventDefault()
   } else {
    /* in web worker */
-   postMessage({ name: "worker-copy", str: copyStr })
+   postMessage({ name: "worker-editor-copy", str: copyStr })
   }
  }
  on("copy", copy)
