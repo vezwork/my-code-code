@@ -1,7 +1,7 @@
 // todo: show image/file in canvas
 const defaultDoSomething = file => {
  console.log("doSomethingWithFile", file)
- fetch(`/${file.name}`, {
+ fetch(`./${file.name}`, {
   method: "POST",
   body: file,
  })

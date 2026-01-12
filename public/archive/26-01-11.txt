@@ -1,0 +1,23 @@
+ok what am I gonna do next?
+
+I am happy this is running and I can use it
+
+there are some nice text editing features I
+could want...
+
+also could make this not get cut off so easily...
+
+but...
+
+but what?
+
+well, I guess, what I want to do is drag assets
+into my editor and make stuff
+
+how can I make my editor support other drawables?
+
+first I could change the rendering to use
+`renderDText`
+
+oh, aside, but I could make the paren matcher/
+autofmter
