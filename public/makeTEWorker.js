@@ -2,7 +2,6 @@ import {
  makeWorker,
  setFocusedWorker,
 } from "./makeWorker.js"
-const dpr = window.devicePixelRatio
 const textEditorContents = `anim(
  t=>{
   ctx.fillStyle=mouseDown?
@@ -30,11 +29,9 @@ addEventListener('message', async ({ data }) => {
    im = await img(data.url)
  }
  if (data.name === "offscreen-transfer") {
- const url = new URL( "./editor.js", data.baseURI)
-    const textEditor = await import(url)
+    const textEditor = await import(new URL( "./deditor.js", data.baseURI))
   const c = data.canvas
   const ctx = c.getContext('2d')
-  ctx.scale(${dpr}, ${dpr})
 
   const onsave = str=>postMessage({
     name: 'worker-editor-on-save',

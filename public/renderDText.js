@@ -9,7 +9,7 @@ const arraySplit = (ar, pred) => {
 }
 export function renderDText(ctx, xi, yi, s) {
  let y = yi
- return arraySplit(s, item => item === "\n").map(l => {
+ return arraySplit(s, item => item.char === "\n").map(l => {
   const { csinks, h, w } = renderDTextLine(ctx, xi, y, l)
   y += h
   return csinks
@@ -17,18 +17,20 @@ export function renderDText(ctx, xi, yi, s) {
 }
 
 function renderDTextLine(ctx, xi, yi, s) {
+ if (s.length === 0)
+  return { csinks: [[xi, yi]], h: 20, w: 10 }
  let x = xi
  const h = Math.max(...s.map(i => i.h))
  const centery = yi + h / 2
- const csinks = [[xi, centery]]
+ const csinks = []
  for (const item of s) {
   const ih = item.h
   const pos = [x, centery - ih / 2]
+  csinks.push(pos)
   item.draw(ctx, pos)
   x += item.w
-
-  csinks.push(pos)
  }
+ csinks.push([x, yi])
 
  return {
   csinks,

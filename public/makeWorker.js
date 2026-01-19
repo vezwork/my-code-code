@@ -25,7 +25,8 @@ const workerListeners = new Map()
 export const makeWorker = (
  scriptStr,
  { x, y, w, h },
- actions = {}
+ actions = {},
+ on = addEventListener
 ) => {
  const worker = new Worker(
   URL.createObjectURL(
@@ -86,7 +87,7 @@ export const makeWorker = (
   paste: e => ({ text: e.clipboardData.getData("text") }),
  }
  // for picking focus
- addEventListener("pointerdown", e => {
+ on("pointerdown", e => {
   const { offsetX, offsetY } = e
   if (offsetX < x || offsetX > x + w) return
   if (offsetY < y || offsetY > y + h) return
@@ -111,7 +112,7 @@ export const makeWorker = (
      })
     }
    }
-   addEventListener(data.type, listener, { passive: false })
+   on(data.type, listener, { passive: false })
    workerListeners
     .get(worker)
     .push({ type: data.type, listener })
