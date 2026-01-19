@@ -1,7 +1,7 @@
 import { makeWorker } from "./makeWorker.js"
 const dpr = window.devicePixelRatio
 
-export function runSandboxed(str) {
+export function runSandboxed(str, bounds) {
  const worker = makeWorker(
   `
 addEventListener('message', async ({ data }) => {
@@ -52,7 +52,7 @@ addEventListener('message', async ({ data }) => {
   postMessage('worker-ready')
  }
 })`,
-  { x: 500, y: 0, w: 500, h: 500 }
+  bounds
  )
  const canvas = document.createElement("canvas")
  canvas.width = 1000

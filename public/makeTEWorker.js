@@ -1,12 +1,20 @@
-import { makeWorker } from "./makeWorker.js"
+import {
+ makeWorker,
+ setFocusedWorker,
+} from "./makeWorker.js"
 const dpr = window.devicePixelRatio
-const textEditorContents = `anim(t=>{
- ctx.fillStyle=mouseDown?'blue':'red'
- ctx.fillRect(t%w,t%h,100,100)
-})
+const textEditorContents = `anim(
+ t=>{
+  ctx.fillStyle=mouseDown?
+   \\\`hsl(\\\${t},70%,50%)\\\`:'black'
+  dot(
+   t%w,t%h,10
+  )
+ }
+)
 // hit ⌘s to run!`
 
-export const makeTEWorker = actions => {
+export const makeTEWorker = (actions, bounds) => {
  const worker = makeWorker(
   `
 const img = async (url) => {
@@ -15,6 +23,7 @@ const img = async (url) => {
     const res = await createImageBitmap(blob);
     return res
 }
+
 let im
 addEventListener('message', async ({ data }) => {
  if (data.name === "url") {
@@ -33,13 +42,16 @@ addEventListener('message', async ({ data }) => {
   })
   const t = textEditor.make(\`${textEditorContents}\`,onsave,on)
 
+  let scroll = -10
+  on('wheel',e=>{scroll = Math.max(-10, scroll + e.deltaY)})
+
   requestAnimationFrame(draw)
   function draw() {
    requestAnimationFrame(draw)
 
    ctx.clearRect(0,0,c.width,c.height)
    
-   t.draw(ctx, 0, 0)
+   t.draw(ctx, 0, -scroll)
    if (im) {
     ctx.drawImage(im,0,0, 100, 100)
    }
@@ -47,9 +59,10 @@ addEventListener('message', async ({ data }) => {
  }
 })
 `,
-  { x: 0, y: 0, w: 500, h: 500 },
+  bounds,
   actions
  )
+ setFocusedWorker(worker)
  const canvas = document.createElement("canvas")
  canvas.width = 1000
  canvas.height = 1000

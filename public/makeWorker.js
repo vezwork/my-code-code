@@ -13,7 +13,15 @@ addEventListener('message', ({ data }) => {
 })
 `
 let focusedWorker = null
+export const setFocusedWorker = w => {
+ focusedWorker = w
+}
 const workerListeners = new Map()
+/**
+ * creates a worker from a scriptStr,
+ * gives the worker script event listening capibilities,
+ * provided via with the `on` function.
+ */
 export const makeWorker = (
  scriptStr,
  { x, y, w, h },
@@ -24,8 +32,8 @@ export const makeWorker = (
    new Blob([`${workerCodePrefix}${scriptStr}`], {
     type: "application/javascript",
    })
-  ),
-  { type: "module" }
+  )
+  // { type: "module" } // gave more vague errors, disabling for now
  )
 
  workerListeners.set(worker, [])
@@ -46,25 +54,38 @@ export const makeWorker = (
   }
  }
  const pointerEvent = e => {
-  e.preventDefault()
-  const { offsetX, offsetY } = e
+  const { offsetX, offsetY, movementX, movementY } = e
   if (offsetX < x || offsetX > x + w) return false
   if (offsetY < y || offsetY > y + h) return false
+  e.preventDefault()
+
   return {
    offsetX: offsetX - x,
    offsetY: offsetY - y,
+   p: [offsetX - x, offsetY - y],
+   movementX,
+   movementY,
+   movement: [movementX, movementY],
   }
  }
- const events = {
+ const dataFromEvent = {
   keydown: keyEvent,
   keyup: keyEvent,
   pointerdown: pointerEvent,
   pointermove: pointerEvent,
   pointerup: pointerEvent,
+  wheel: e => {
+   const { offsetX, offsetY } = e
+   if (offsetX < x || offsetX > x + w) return false
+   if (offsetY < y || offsetY > y + h) return false
+   e.preventDefault()
+   return { deltaY: e.deltaY, deltaX: e.deltaX }
+  },
   copy: e => ({}),
   cut: e => ({}),
   paste: e => ({ text: e.clipboardData.getData("text") }),
  }
+ // for picking focus
  addEventListener("pointerdown", e => {
   const { offsetX, offsetY } = e
   if (offsetX < x || offsetX > x + w) return
@@ -81,7 +102,7 @@ export const makeWorker = (
     return
 
    const listener = e => {
-    const respe = events[data.type](e)
+    const respe = dataFromEvent[data.type](e)
     if (respe !== false) {
      worker.postMessage({
       name: "on-response",
@@ -90,7 +111,7 @@ export const makeWorker = (
      })
     }
    }
-   addEventListener(data.type, listener)
+   addEventListener(data.type, listener, { passive: false })
    workerListeners
     .get(worker)
     .push({ type: data.type, listener })

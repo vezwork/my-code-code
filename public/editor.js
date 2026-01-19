@@ -1,4 +1,5 @@
 import { renderText } from "./renderPlainText.js"
+import { format } from "./structureParse.js"
 
 // returns: least el by f(el), least f(el), index of least el
 const least = (ar, f) =>
@@ -61,6 +62,10 @@ export function make(
    } else s = del(s, caret)
    anchor = caret
   },
+  rewrite: newS => {
+   s = newS
+   anchor = caret
+  },
  }
  const reduce = () => {
   s = inits
@@ -86,6 +91,7 @@ export function make(
   }
  const ains = actit("ins")
  const adel = actit("del")
+ const arewrite = actit("rewrite")
 
  const caretl = () => {
   let myLine = 0
@@ -114,6 +120,7 @@ export function make(
   if (!(e.metaKey && e.key === "r")) e.preventDefault?.()
   else return
   if (e.metaKey && e.key === "s") {
+   arewrite(format(s))
    onsave(s)
    return
   }

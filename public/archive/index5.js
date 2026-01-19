@@ -1,4 +1,4 @@
-// editor in web worker
+// editor in web worker self-contained
 const c = document.getElementById("c")
 const ctx = c.getContext("2d")
 
