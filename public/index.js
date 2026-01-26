@@ -1,32 +1,32 @@
-// sandbox in a sandbox in a sandbox
+// text editor in a sandbox
 import { runSandboxed } from "./runSandboxed.js"
 
 const c = document.getElementById("c")
 const ctx = c.getContext("2d")
 
 const { get } = runSandboxed(
- `const {get} = runSandboxed(\`
-    const {get} = runSandboxed(\\\`anim(t=>{
-    ctx.fillStyle = 'red'
-    ctx.fillRect(100+Math.sin(t/100)*100,100+Math.cos(t/100)*100, 10, 10)
-   })\\\`,baseURI,{ x: 0, y: 0, w: 500, h: 500 })
+ `const textEditor = await import(new URL( "./deditor.js", baseURI))
 
-   anim(t=>{
-   ctx.fillStyle = 'blue'
-    ctx.fillRect(100+Math.sin(t/100)*100,100+Math.cos(t/100)*100, 10, 10)
+ let t
+ const onsave = str=>{
+    // sandboxed?.worker.terminate()
+    const sandboxed = runSandboxed(str, baseURI,{})
+    t.ins([{
+        w: 50,
+        h: 50,
+        char: "",
+        draw: (ctx, pos) => {
+           const g= sandboxed.get()
+           if (g) ctx.drawImage(g,...pos,50,50)
+        },
+      }])
+}
+  t = textEditor.make('anim(t=>dot(...center,t))',onsave,on)
 
-    const g = get()
-    if (g) ctx.drawImage(g, 0, 0)
-   })
-\`,baseURI,{ x: 0, y: 0, w: 500, h: 500 })
+let scroll = -10
+on('wheel',e=>{scroll = Math.max(-10, scroll + e.deltaY)})
 
-anim(t=>{
-ctx.fillStyle = 'green'
-    ctx.fillRect(100+Math.sin(t/100)*100,100+Math.cos(t/100)*100, 10, 10)
-
-const g = get()
-if (g) ctx.drawImage(g, 0, 0)
-})
+anim(()=>t.draw(ctx, 0, -scroll))
 `,
  document.baseURI,
  { x: 0, y: 0, w: 500, h: 500 }
@@ -37,14 +37,6 @@ anim()
 function anim() {
  requestAnimationFrame(anim)
  ctx.clearRect(0, 0, c.width, c.height)
-
- ctx.fillStyle = "yellow"
- ctx.fillRect(
-  100 + Math.sin(t / 100) * 100,
-  100 + Math.cos(t / 100) * 100,
-  10,
-  10
- )
 
  const g = get()
  if (g) ctx.drawImage(g, 0, 0)

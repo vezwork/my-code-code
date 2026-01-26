@@ -1,12 +1,6 @@
+import { arraySplit } from "./arraySplit.js"
+
 // like string split for arrays, with predicate
-const arraySplit = (ar, pred) => {
- const res = [[]]
- for (const a of ar) {
-  if (pred(a)) res.push([])
-  else res.at(-1).push(a)
- }
- return res
-}
 export function renderDText(ctx, xi, yi, s) {
  let y = yi
  return arraySplit(s, item => item.char === "\n").map(l => {

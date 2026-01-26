@@ -1,6 +1,11 @@
 import { makeWorker } from "./makeWorker.js"
 
-export function runSandboxed(str, baseURI, bounds, on) {
+export function runSandboxed(
+ str,
+ baseURI,
+ bounds = { x: 0, y: 0, w: 500, h: 500 },
+ on
+) {
  const worker = makeWorker(
   `async function main() {
 const baseURI = '${baseURI}'
@@ -36,7 +41,7 @@ const anim = (f) => {
   f(t)
   t++
   const bitmap = c.transferToImageBitmap();
-  postMessage({ bitmap: bitmap }, [bitmap]);
+  postMessage({ name: 'bitmap',bitmap: bitmap }, [bitmap]);
   }
 }
 const k = {}
@@ -48,9 +53,8 @@ let mouseDown = false
 on('pointerdown',e=>(mouseDown = true))
 on('pointerup',e=>(mouseDown = false))
 ${str}
-postMessage('worker-ready')
 const bitmap = c.transferToImageBitmap();
-postMessage({ bitmap: bitmap }, [bitmap]);
+postMessage({ name:'bitmap', bitmap: bitmap }, [bitmap]);
 }
 main()`,
   bounds,
@@ -60,11 +64,9 @@ main()`,
 
  let bmp
  worker.onerror = console.error
- const ready = new Promise(resolve => {
-  worker.addEventListener("message", e => {
-   resolve()
-   bmp = e.data.bitmap
-  })
+ worker.addEventListener("message", e => {
+  bmp = e.data.bitmap
  })
- return { get: () => bmp, worker, ready }
+
+ return { get: () => bmp, worker }
 }

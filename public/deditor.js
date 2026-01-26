@@ -1,6 +1,6 @@
 import { renderDText } from "./renderDText.js"
-import { format } from "./structureParse.js"
 import { runSandboxed } from "./runSandboxed.js"
+import { arraySplit } from "./arraySplit.js"
 
 // returns: least el by f(el), least f(el), index of least el
 const least = (ar, f) =>
@@ -158,7 +158,7 @@ export function make(
   }
 
   if (e.metaKey && e.key.startsWith("Arrow")) {
-   const ls = s.split("\n")
+   const ls = arraySplit(s, ob => ob.char === "\n")
    const myl = caretl()
    const pli = sum(
     ls.slice(0, myl).map(cs => cs.length + 1)
@@ -184,22 +184,7 @@ export function make(
    if (!e.shiftKey) anchor = caret
   }
 
-  if (e.key === "Enter") {
-   const s = runSandboxed(
-    "ctx.fillRect(0,0,20,20)",
-    { x: 0, y: 0, w: 50, h: 50 },
-    on
-   )
-
-   ains({
-    w: 50,
-    h: 50,
-    char: "a",
-    draw: (ctx, pos) => {
-     ctx.drawImage(s.canvas, ...pos, 50, 50)
-    },
-   })
-  }
+  if (e.key === "Enter") ains([dr("\n")])
   if (e.key === "Backspace") adel()
   if (e.key.length === 1) ains([dr(e.key)])
  })
@@ -241,7 +226,10 @@ export function make(
    s.length - anchor
   )
   const end = Math.max(s.length - caret, s.length - anchor)
-  const copyStr = s.slice(start, end)
+  const copyStr = s
+   .slice(start, end)
+   .map(ob => ob.char)
+   .join("")
   if (e.clipboardData) {
    e.clipboardData.setData("text/plain", copyStr)
    e.preventDefault()
@@ -309,5 +297,11 @@ export function make(
   caret = s.caret
   anchor = s.anchor
  }
- return { draw, getState, setState, COLOUR }
+ return {
+  draw,
+  getState,
+  setState,
+  COLOUR,
+  ins: drawable => ains(drawable),
+ }
 }
