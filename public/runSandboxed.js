@@ -4,7 +4,8 @@ export function runSandboxed(
  str,
  baseURI,
  bounds = { x: 0, y: 0, w: 500, h: 500 },
- on
+ on,
+ actions
 ) {
  const worker = makeWorker(
   `async function main() {
@@ -58,7 +59,7 @@ postMessage({ name:'bitmap', bitmap: bitmap }, [bitmap]);
 }
 main()`,
   bounds,
-  undefined,
+  actions,
   on
  )
 
@@ -67,6 +68,7 @@ main()`,
  worker.addEventListener("message", e => {
   bmp = e.data.bitmap
  })
+ worker.sandboxWorker = true
 
  return { get: () => bmp, worker }
 }

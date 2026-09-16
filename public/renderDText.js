@@ -19,9 +19,13 @@ function renderDTextLine(ctx, xi, yi, s) {
  const csinks = []
  for (const item of s) {
   const ih = item.h
-  const pos = [x, centery - ih / 2]
+  const y = centery - ih / 2
+  const pos = [x, y]
   csinks.push(pos)
   item.draw(ctx, pos)
+  // so anyone who has ref to drawable can check its coords
+  item.x = x
+  item.y = y
   x += item.w
  }
  csinks.push([x, yi])

@@ -24,7 +24,7 @@ const workerListeners = new Map()
  */
 export const makeWorker = (
  scriptStr,
- { x, y, w, h },
+ bounds,
  actions = {},
  on = addEventListener
 ) => {
@@ -46,7 +46,7 @@ export const makeWorker = (
   const isCut = e.metaKey && e.key === "x"
   const isPaste = e.metaKey && e.key === "v"
   if (!isRefresh && !isCopy && !isCut && !isPaste)
-   e.preventDefault()
+   e.preventDefault?.()
   const { key, metaKey, shiftKey } = e
   return {
    key,
@@ -54,11 +54,16 @@ export const makeWorker = (
    shiftKey,
   }
  }
+ const getBounds = () => {
+  if (typeof bounds === "function") return bounds()
+  else return bounds
+ }
  const pointerEvent = e => {
   const { offsetX, offsetY, movementX, movementY } = e
+  const { x, y, w, h } = getBounds()
   if (offsetX < x || offsetX > x + w) return false
   if (offsetY < y || offsetY > y + h) return false
-  e.preventDefault()
+  e.preventDefault?.()
 
   return {
    offsetX: offsetX - x,
@@ -77,18 +82,22 @@ export const makeWorker = (
   pointerup: pointerEvent,
   wheel: e => {
    const { offsetX, offsetY } = e
+   const { x, y, w, h } = getBounds()
    if (offsetX < x || offsetX > x + w) return false
    if (offsetY < y || offsetY > y + h) return false
-   e.preventDefault()
+   e.preventDefault?.()
    return { deltaY: e.deltaY, deltaX: e.deltaX }
   },
   copy: e => ({}),
   cut: e => ({}),
-  paste: e => ({ text: e.clipboardData.getData("text") }),
+  paste: e => ({
+   text: e.text ?? e.clipboardData.getData("text"),
+  }),
  }
  // for picking focus
  on("pointerdown", e => {
   const { offsetX, offsetY } = e
+  const { x, y, w, h } = getBounds()
   if (offsetX < x || offsetX > x + w) return
   if (offsetY < y || offsetY > y + h) return
   focusedWorker = worker
